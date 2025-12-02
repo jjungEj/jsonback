@@ -67,6 +67,42 @@ npm start
 
 프론트엔드는 `http://localhost:3000`에서 실행됩니다.
 
+## 프론트엔드 테이블 스타일 가이드
+
+엑셀에서 변환된 HTML은 병합된 셀과 인라인 스타일을 포함하지만, 전역 CSS가 덮어쓰면 표 구조가 흐트러질 수 있습니다. 전용 래퍼 클래스를 만들고 기본 레이아웃 속성을 다시 지정해 주세요.
+
+```css
+.excel-preview {
+  overflow-x: auto;
+}
+
+.excel-preview table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  min-width: 320px;
+  background: #fff;
+}
+
+.excel-preview td {
+  min-width: 40px;
+  word-break: break-word;
+}
+
+@media (max-width: 768px) {
+  .excel-preview td {
+    font-size: 12px;
+    padding: 2px;
+  }
+}
+```
+
+React에서는 변환된 HTML을 다음과 같이 감싸서 렌더링하면 됩니다.
+
+```jsx
+<div className="excel-preview" dangerouslySetInnerHTML={{ __html: html }} />
+```
+
 ## API 엔드포인트
 
 - `POST /api/files/upload` - 파일 업로드
