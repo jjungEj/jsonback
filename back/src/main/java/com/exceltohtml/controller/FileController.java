@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -131,15 +132,17 @@ public class FileController {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
             
-            // 파일명 인코딩 처리 (한글 파일명 지원)
             try {
-                String encodedFileName = java.net.URLEncoder.encode(fileName, "UTF-8")
-                    .replaceAll("\\+", "%20");
-                headers.setContentDispositionFormData("attachment", fileName);
-                headers.add("Content-Disposition", 
-                    "attachment; filename=\"" + fileName + "\"; filename*=UTF-8''" + encodedFileName);
+                String encodedFileName = java.net.URLEncoder.encode(fileName, StandardCharsets.UTF_8.name())
+                        .replace("+", "%20");
+                String asciiFallback = ensureAsciiFallback(fileName);
+                String contentDisposition = String.format(
+                        "attachment; filename=\"%s\"; filename*=UTF-8''%s",
+                        asciiFallback,
+                        encodedFileName);
+                headers.add(HttpHeaders.CONTENT_DISPOSITION, contentDisposition);
             } catch (Exception e) {
-                headers.setContentDispositionFormData("attachment", fileName);
+                headers.setContentDispositionFormData("attachment", "download.jsonl");
             }
             
             return ResponseEntity.ok()
@@ -165,6 +168,17 @@ public class FileController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
+    }
+    private String ensureAsciiFallback(String fileName) {
+        StringBuilder ascii = new StringBuilder();
+        for (char c : fileName.toCharArray()) {
+            if (c <= 127 && c != '"' && c != '\\') {
+                ascii.append(c);
+            } else {
+                ascii.append('_');
+            }
+        }
+        return ascii.length() > 0 ? ascii.toString() : "download.jsonl";
     }
 }
 
